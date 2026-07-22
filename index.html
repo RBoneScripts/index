@@ -61,14 +61,14 @@
 
     <div class="vhs-overlay"></div>
 
-    <!-- ВЕЧНЫЕ ССЫЛКИ НА ВАШИ СОБСТВЕННЫЕ ФАЙЛЫ В РЕПОЗИТОРИИ -->
-    <audio id="bgMusic" loop src="veiled-echoes.mp3"></audio>
-    <audio id="glitchSound" src="Glitch.mp3"></audio>
+    <!-- ВШИТЫЕ ССЫЛКИ НА ВАШИ ФАЙЛЫ ВНУТРИ ГИТХАБА (Glitch с большой буквы!) -->
+    <audio id="bgMusic" loop src="veiled-echoes.mp3" preload="auto"></audio>
+    <audio id="glitchSound" src="Glitch.mp3" preload="auto"></audio>
 
     <div class="win7-window" id="mainWindow">
         <div class="title-bar" id="wTitle">Вход в систему Windows</div>
         
-        <!-- ЭТАП 0: Выбор пользователя (Для активации звука браузером) -->
+        <!-- ЭТАП 0: Выбор пользователя -->
         <div class="window-content" id="step0">
             <h2>Выберите учетную запись для запуска сессии:</h2>
             <div class="user-btn" onclick="initSession()">
@@ -95,10 +95,9 @@
             <div id="error2" class="error"></div>
         </div>
 
-        <!-- ЭТАП 3: Интерфейс пропадает, остается чистая кнопка скачивания -->
+        <!-- ЭТАП 3: Интерфейс пропадает -->
         <div class="window-content" id="step3" style="display:none;">
             <h2 style="color: #ffffff; text-shadow: 0 1px 4px #000;">Файл RH1.apk готов к декомпиляции.</h2>
-            <!-- Замените ССЫЛКА_НА_ОБЛАКО на реальную прямую ссылку на APK, когда он будет готов -->
             <a href="ССЫЛКА_НА_ОБЛАКО" download>
                 <button class="win-btn" style="font-weight:bold; padding: 10px 25px; color: #154273; border-color: #1d5288;">Скачать RH1</button>
             </a>
@@ -109,22 +108,36 @@
         const CORRECT_KEY = "index.html"; 
         const CORRECT_CIPHER = "PS1QU1dSRC09"; 
 
+        // Принудительно разблокируем аудио-контекст браузера при первом же жесте пользователя
         function initSession() {
             document.getElementById('step0').style.display = "none";
             document.getElementById('step1').style.display = "block";
             
             const music = document.getElementById('bgMusic');
-            music.volume = 0;
-            music.play().catch(e => console.log("Ошибка воспроизведения:", e));
+            const glitch = document.getElementById('glitchSound');
+            
+            // "Прогреваем" оба плеера, чтобы браузер дал им зеленый свет
+            music.load();
+            glitch.load();
 
-            // Плавное нарастание музыки
-            let fadeInterval = setInterval(() => {
-                if (music.volume < 0.5) {
-                    music.volume = Math.min(music.volume + 0.05, 0.5);
-                } else {
-                    clearInterval(fadeInterval);
-                }
-            }, 200);
+            music.volume = 0;
+            
+            // Воспроизводим трек
+            let playPromise = music.play();
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    // Плавное нарастание громкости после успешного старта
+                    let fadeInterval = setInterval(() => {
+                        if (music.volume < 0.5) {
+                            music.volume = Math.min(music.volume + 0.05, 0.5);
+                        } else {
+                            clearInterval(fadeInterval);
+                        }
+                    }, 200);
+                }).catch(error => {
+                    console.log("Автозапуск заблокирован системой:", error);
+                });
+            }
 
             triggerGlitchSystem();
         }
@@ -134,11 +147,13 @@
 
             setTimeout(() => {
                 const glitchAudio = document.getElementById('glitchSound');
+                
+                // Принудительно сбрасываем дорожку перед стартом
                 glitchAudio.currentTime = 0;
-                glitchAudio.volume = 0.35;
+                glitchAudio.volume = 0.4;
                 glitchAudio.play().catch(e => console.log("Глитч заблокирован:", e));
 
-                // Визуальное искажение
+                // Визуальный эффект
                 document.body.style.background = "#3a81c4";
                 document.body.style.filter = "hue-rotate(45deg) saturate(1.5) blur(1.5px)";
                 
