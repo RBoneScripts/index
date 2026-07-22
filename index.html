@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows Boot Manager</title>
+    <style>
+        body { 
+            background: #175d9e; 
+            background-image: radial-gradient(circle at center, #2b7bc7 0%, #0f4172 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 0; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden;
+            transition: filter 0.1s ease, opacity 0.1s ease, background 0.3s ease-out;
+        }
+        .vhs-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+            background-size: 100% 4px; pointer-events: none; z-index: 9999;
+        }
+        .win7-window {
+            background: rgba(235, 244, 253, 0.95);
+            border: 1px solid #1d5288; border-radius: 7px;
+            box-shadow: 0 7px 20px rgba(0,0,0,0.5), inset 0 1px 0 #fff;
+            width: 400px; padding: 1px; z-index: 10;
+        }
+        .title-bar {
+            background: linear-gradient(to bottom, #74aade 0%, #4784c4 100%);
+            padding: 8px 12px; border-top-left-radius: 6px; border-top-right-radius: 6px;
+            color: white; font-weight: bold; font-size: 13px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5); text-align: left;
+        }
+        .window-content { padding: 25px 20px; text-align: center; color: #1e395b; }
+        h2 { font-size: 16px; margin-top: 0; margin-bottom: 15px; font-weight: 600; }
+        
+        .user-btn {
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(to bottom, #ffffff 0%, #f3f3f3 100%);
+            border: 1px solid #a0a0a0; border-radius: 4px;
+            padding: 12px; cursor: pointer; width: 80%; margin: 15px auto;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .user-btn:hover { background: linear-gradient(to bottom, #f5f9fc 0%, #eef5fa 100%); border-color: #70a0c0; }
+        .user-icon { width: 32px; height: 32px; background: #2b7bc7; border-radius: 4px; margin-right: 12px; position: relative; }
+        .user-icon::after { content: "👤"; position: absolute; top: 4px; left: 6px; font-size: 18px; }
+
+        input[type="text"], input[type="password"] {
+            width: 85%; padding: 6px 8px; border: 1px solid #b7c7db; border-radius: 3px; font-size: 14px; margin-bottom: 15px; outline: none;
+        }
+        input:focus { border-color: #3da2e0; box-shadow: 0 0 4px #76cdff; }
+        button.win-btn {
+            background: linear-gradient(to bottom, #f2f2f2 0%, #ebebeb 50%, #dddddd 51%, #cfcfcf 100%);
+            border: 1px solid #707070; border-radius: 3px; padding: 6px 20px; color: #000; font-size: 13px; cursor: pointer; box-shadow: inset 0 1px 0 #fff;
+        }
+        button.win-btn:hover { background: linear-gradient(to bottom, #eaf6fd 0%, #d9f0fc 50%, #bee6fd 51%, #a7d9f5 100%); border-color: #3c7fb1; }
+        .error { color: #cc0000; font-size: 12px; margin-top: 10px; text-align: left; padding-left: 25px; }
+    </style>
+</head>
+<body>
+
+    <div class="vhs-overlay"></div>
+
+    <!-- ОБЫЧНЫЕ ССЫЛКИ НА СLIP И МУЗЫКУ -->
+    <audio id="bgMusic" loop src="https://catbox.moe"></audio>
+    <audio id="glitchSound" src="https://catbox.moe"></audio>
+
+    <div class="win7-window" id="mainWindow">
+        <div class="title-bar" id="wTitle">Вход в систему Windows</div>
+        
+        <div class="window-content" id="step0">
+            <h2>Выберите учетную запись для запуска сессии:</h2>
+            <div class="user-btn" onclick="initSession()">
+                <div class="user-icon"></div>
+                <div style="text-align: left; font-weight: bold;">Администратор<br><span style="font-size: 11px; color: #666; font-weight: normal;">Защищено паролем</span></div>
+            </div>
+        </div>
+
+        <div class="window-content" id="step1" style="display:none;">
+            <h2>Введите ключ доступа к системе:</h2>
+            <input type="password" id="keyInput" placeholder="Пароль...">
+            <br>
+            <button class="win-btn" onclick="checkKey()">ОК</button>
+            <div id="error1" class="error"></div>
+        </div>
+
+        <div class="window-content" id="step2" style="display:none;">
+            <h2>Обнаружен зашифрованный сектор.<br>Введите код авторизации:</h2>
+            <input type="text" id="cipherInput" placeholder="Шифр...">
+            <br>
+            <button class="win-btn" onclick="checkCipher()">Проверить</button>
+            <div id="error2" class="error"></div>
+        </div>
+
+        <div class="window-content" id="step3" style="display:none;">
+            <h2 style="color: #ffffff; text-shadow: 0 1px 4px #000;">Файл RH1.apk готов к декомпиляции.</h2>
+            <a href="ССЫЛКА_НА_ОБЛАКО" download>
+                <button class="win-btn" style="font-weight:bold; padding: 10px 25px; color: #154273; border-color: #1d5288;">Скачать RH1</button>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const CORRECT_KEY = "index.html"; 
+        const CORRECT_CIPHER = "PS1QU1dSRC09"; 
+
+        function initSession() {
+            document.getElementById('step0').style.display = "none";
+            document.getElementById('step1').style.display = "block";
+            
+            const music = document.getElementById('bgMusic');
+            music.volume = 0;
+            music.play().catch(e => console.log("Блокировка преодолевается хостингом!", e));
+
+            let fadeInterval = setInterval(() => {
+                if (music.volume < 0.5) {
+                    music.volume = Math.min(music.volume + 0.05, 0.5);
+                } else {
+                    clearInterval(fadeInterval);
+                }
+            }, 200);
+
+            triggerGlitchSystem();
+        }
+
+        function triggerGlitchSystem() {
+            const nextGlitch = Math.floor(Math.random() * 4000) + 3000;
+
+            setTimeout(() => {
+                const glitchAudio = document.getElementById('glitchSound');
+                glitchAudio.currentTime = 0;
+                glitchAudio.volume = 0.35;
+                glitchAudio.play().catch(e => {});
+
+                document.body.style.background = "#3a81c4";
+                document.body.style.filter = "hue-rotate(45deg) saturate(1.5) blur(1.5px)";
+                
+                setTimeout(() => {
+                    document.body.style.background = "";
+                    document.body.style.filter = "none";
+                }, 200);
+
+                triggerGlitchSystem();
+            }, nextGlitch);
+        }
+
+        function checkKey() {
+            const input = document.getElementById('keyInput').value;
+            if (input === CORRECT_KEY) {
+                document.getElementById('step1').style.display = "none";
+                document.getElementById('step2').style.display = "block";
+            } else {
+                document.getElementById('error1').innerText = "☒ Отказ в доступе: Неверный дескриптор файла.";
+            }
+        }
+
+        function checkCipher() {
+            const input = document.getElementById('cipherInput').value;
+            if (input === CORRECT_CIPHER) {
+                document.getElementById('wTitle').style.display = "none";
+                const win = document.getElementById('mainWindow');
+                win.style.background = "transparent";
+                win.style.border = "none";
+                win.style.boxShadow = "none";
+
+                document.getElementById('step2').style.display = "none";
+                document.getElementById('step3').style.display = "block";
+            } else {
+                document.getElementById('error2').innerText = "☒ Ошибка контрольной суммы CRC32. Код неверен.";
+            }
+        }
+    </script>
+</body>
+</html>
